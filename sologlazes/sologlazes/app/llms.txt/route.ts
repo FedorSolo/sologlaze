@@ -2,7 +2,7 @@ import { getProductCards } from "@/lib/queries/products";
 
 export const revalidate = 3600;
 
-const BASE = "https://sologlazes.com.ar";
+const BASE = "https://www.sologlazes.com.ar";
 
 // llms.txt: resumen en texto plano del sitio para buscadores y asistentes con IA.
 export async function GET() {
@@ -32,6 +32,7 @@ export async function GET() {
     `- [GRRR](${BASE}/catalogo/grrr)`,
     `- [Pack Prueba](${BASE}/catalogo/pack-prueba)`,
     `- [Guía del ceramista: temperaturas y conos, cómo aplicar, proporciones y video](${BASE}/guia)`,
+    `- [Blog de cerámica: artículos sobre conos, esmaltes y aplicación](${BASE}/blog)`,
     `- [Envíos y devoluciones](${BASE}/envios-y-devoluciones)`,
     `- [Contacto](${BASE}/contacto)`,
     "",

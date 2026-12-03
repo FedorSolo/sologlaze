@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { getCollections } from "@/lib/queries/collections";
 import { prisma } from "@/lib/prisma";
 import { altPaths, BASE_URL, type Lang } from "@/lib/i18n-dict";
+import { POSTS } from "@/lib/blog";
 
 type Entry = MetadataRoute.Sitemap[number];
 
@@ -48,5 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...collections.flatMap((c) => translated(`/catalogo/${c.slug}`, now, 0.8, "weekly")),
     ...products.flatMap((p) => translated(`/producto/${p.slug}`, p.updatedAt, 0.9, "monthly")),
     ...staticRoutes,
+    { url: `${BASE_URL}/blog`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.7 },
+    ...POSTS.map((p) => ({ url: `${BASE_URL}/blog/${p.slug}`, lastModified: new Date(p.date), changeFrequency: "monthly" as const, priority: 0.6 })),
   ];
 }

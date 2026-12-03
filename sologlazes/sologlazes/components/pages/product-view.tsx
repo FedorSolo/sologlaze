@@ -25,12 +25,20 @@ export async function productMetadata(slug: string, lang: Lang): Promise<Metadat
   const product = await getProductDetail(slug, lang);
   if (!product) return {};
 
-  const title = product.metaTitle ?? tr(lang, "seoProductTitle", { name: product.name, collection: product.collection.name });
+  // Español: título y descripción con las palabras que la gente busca (gres, 1200°, cono 5-6, en polvo).
+  const cleanName = product.name.replace(/["“”]/g, "");
+  const title =
+    product.metaTitle ??
+    (lang === "es"
+      ? `Esmalte ${cleanName} 1200° | Gres cono 5-6`
+      : tr(lang, "seoProductTitle", { name: product.name, collection: product.collection.name }));
   const seoDescription =
     product.metaDescription ??
-    (product.description && product.description.length > product.shortDescription.length
-      ? snippet(product.description)
-      : product.shortDescription);
+    (lang === "es"
+      ? snippet(`Esmalte ${cleanName} en polvo para gres y vajilla, cocción a 1200 °C (cono 5-6). ${product.shortDescription} Envíos a todo el país.`)
+      : product.description && product.description.length > product.shortDescription.length
+        ? snippet(product.description)
+        : product.shortDescription);
   const url = absoluteUrl(hrefFor(lang, `/producto/${product.slug}`));
   const image = product.images[0]?.url;
 
