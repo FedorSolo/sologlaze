@@ -81,6 +81,7 @@ export function SiteHeader() {
               </div>
             </div>
             <Link href="/guia" className="underline-offset-4 transition-colors hover:text-accent-hover hover:underline">{t("guia")}</Link>
+            <Link href="/blog" className="underline-offset-4 transition-colors hover:text-accent-hover hover:underline">Blog</Link>
             <Link href="/nosotros" className="underline-offset-4 transition-colors hover:text-accent-hover hover:underline">{t("nosotros")}</Link>
             <Link href="/coworking" className="underline-offset-4 transition-colors hover:text-accent-hover hover:underline">{t("coworking")}</Link>
             <Link href="/esmaltes-para-gres" className="underline-offset-4 transition-colors hover:text-accent-hover hover:underline">{t("gres")}</Link>
@@ -151,6 +152,7 @@ export function SiteHeader() {
 
             <p className="pb-1 pt-6 text-caption uppercase tracking-wide text-text-secondary">{t("mas")}</p>
             <Link href="/guia" className={mobileLink} onClick={close}>{t("guia")}</Link>
+            <Link href="/blog" className={mobileLink} onClick={close}>Blog</Link>
             <Link href="/nosotros" className={mobileLink} onClick={close}>{t("nosotros")}</Link>
             <Link href="/coworking" className={mobileLink} onClick={close}>{t("coworking")}</Link>
             <Link href="/esmaltes-para-gres" className={mobileLink} onClick={close}>{t("gres")}</Link>

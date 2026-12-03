@@ -21,6 +21,7 @@ export function SiteFooter() {
       links: [
         { href: "/envios-y-devoluciones", label: t("envios") },
         { href: "/guia#como-aplicar", label: t("guiaAplicacion") },
+        { href: "/blog", label: "Blog" },
         { href: "/contacto", label: t("contactoWa") },
       ],
     },
