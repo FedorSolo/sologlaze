@@ -125,6 +125,11 @@ export async function updateProductAction(
 
   const basePrice = variantUpdates[0].price;
 
+  // Presentación nueva opcional (ej: 1 kg) — se agrega junto con las existentes.
+  const newLabel = String(formData.get("newVariantLabel") ?? "").trim();
+  const newPrice = Number(formData.get("newVariantPrice"));
+  const newStock = Math.max(0, Number(formData.get("newVariantStock") ?? 0) || 0);
+
   const product = await prisma.product.update({
     where: { id: productId },
     data: { name, collectionId, shortDescription, description, applicationInstructions, basePrice, isActive },
@@ -139,6 +144,18 @@ export async function updateProductAction(
       where: { variantId: v.id },
       update: { quantity: v.stockQuantity, status: v.stockQuantity > 0 ? "IN_STOCK" : "OUT_OF_STOCK" },
       create: { variantId: v.id, quantity: v.stockQuantity, status: v.stockQuantity > 0 ? "IN_STOCK" : "OUT_OF_STOCK" },
+    });
+  }
+
+  if (newLabel && Number.isFinite(newPrice) && newPrice > 0) {
+    const count = await prisma.productVariant.count({ where: { productId } });
+    let n = count;
+    while (await prisma.productVariant.findUnique({ where: { sku: `${product.slug}-${n}` } })) n++;
+    const created = await prisma.productVariant.create({
+      data: { productId, sku: `${product.slug}-${n}`, label: newLabel, price: newPrice },
+    });
+    await prisma.inventory.create({
+      data: { variantId: created.id, quantity: newStock, status: newStock > 0 ? "IN_STOCK" : "OUT_OF_STOCK" },
     });
   }
 

@@ -106,6 +106,24 @@ export function EditProductForm({
           ))}
         </div>
         <input type="hidden" name="variantCount" value={initial.variants.length} />
+
+        <div className="mt-3 rounded-md border border-dashed border-border p-3">
+          <span className="mb-2 block text-sm text-text-secondary">Agregar presentación nueva (opcional, ej: 1 kg)</span>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <label className="block text-xs">
+              <span className="mb-1 block text-text-secondary">Presentación</span>
+              <input name="newVariantLabel" type="text" placeholder="1 kg" className="h-10 w-full rounded-sm border border-border px-2 focus:border-accent" />
+            </label>
+            <label className="block text-xs">
+              <span className="mb-1 block text-text-secondary">Precio (ARS)</span>
+              <input name="newVariantPrice" type="number" step="0.01" className="h-10 w-full rounded-sm border border-border px-2 focus:border-accent" />
+            </label>
+            <label className="block text-xs">
+              <span className="mb-1 block text-text-secondary">Stock (unidades)</span>
+              <input name="newVariantStock" type="number" defaultValue="25" className="h-10 w-full rounded-sm border border-border px-2 focus:border-accent" />
+            </label>
+          </div>
+        </div>
       </div>
 
       <MultiImageUploadField name="images" label="Fotos del producto" defaultUrls={initial.imageUrls} />
