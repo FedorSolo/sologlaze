@@ -3,6 +3,8 @@ import { ChevronRight } from "lucide-react";
 import { getAllOrders, toOrderView } from "@/lib/queries/orders";
 import { StatusPill } from "@/components/admin/status-pill";
 import { ORDER_STATUS, ORDER_STATUS_ORDER } from "@/lib/admin-order-status";
+import { getAdminLang } from "@/lib/admin-lang";
+import { tr } from "@/lib/admin-i18n";
 import { parseOrderComment } from "@/lib/order-comment";
 import { OrdersList } from "@/components/admin/orders-list";
 import { trashedOrderIds } from "@/lib/order-trash";
@@ -13,6 +15,9 @@ const TZ = "America/Argentina/Buenos_Aires";
 
 export default async function AdminPedidosPage({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
   const { s } = await searchParams;
+  const lang = await getAdminLang();
+  const t = (x: string) => tr(lang, x);
+  const loc = lang === "ru" ? "ru-RU" : "es-AR";
   const [rawOrders, trashed] = await Promise.all([getAllOrders(), trashedOrderIds()]);
   const everything = rawOrders.map((raw) => {
     const v = toOrderView(raw);
@@ -32,14 +37,14 @@ export default async function AdminPedidosPage({ searchParams }: { searchParams:
   const orders = active === "TRASH" ? trash : active === "ALL" ? all : all.filter((o) => o.status === active);
 
   const tabs = [
-    { key: "ALL", label: "Todos", count: all.length, color: "#1C1717" },
-    ...ORDER_STATUS_ORDER.filter((k) => counts[k]).map((k) => ({ key: k, label: ORDER_STATUS[k].label, count: counts[k], color: ORDER_STATUS[k].color })),
-    ...(trash.length ? [{ key: "TRASH", label: "🗑 Papelera", count: trash.length, color: "#6B6461" }] : []),
+    { key: "ALL", label: t("Todos"), count: all.length, color: "#1C1717" },
+    ...ORDER_STATUS_ORDER.filter((k) => counts[k]).map((k) => ({ key: k, label: t(ORDER_STATUS[k].label), count: counts[k], color: ORDER_STATUS[k].color })),
+    ...(trash.length ? [{ key: "TRASH", label: t("🗑 Papelera"), count: trash.length, color: "#6B6461" }] : []),
   ];
 
   return (
     <div>
-      <h1 className="mb-4 text-h1">Pedidos</h1>
+      <h1 className="mb-4 text-h1">{t("Pedidos")}</h1>
 
       {/* Filtros por estado */}
       <div className="mb-5 flex flex-wrap gap-2">
@@ -60,9 +65,10 @@ export default async function AdminPedidosPage({ searchParams }: { searchParams:
       </div>
 
       {orders.length === 0 ? (
-        <p className="text-sm text-text-secondary">{active === "TRASH" ? "La papelera está vacía." : all.length === 0 ? "Todavía no hay pedidos." : "No hay pedidos con este estado."}</p>
+        <p className="text-sm text-text-secondary">{active === "TRASH" ? t("La papelera está vacía.") : all.length === 0 ? t("Todavía no hay pedidos.") : t("No hay pedidos con este estado.")}</p>
       ) : (
         <OrdersList
+          lang={lang}
           trash={active === "TRASH"}
           rows={orders.map((o) => {
             const st = ORDER_STATUS[o.status] ?? ORDER_STATUS.PENDING;
@@ -81,26 +87,26 @@ export default async function AdminPedidosPage({ searchParams }: { searchParams:
                   <div>
                     <p className="font-medium">{o.id}</p>
                     <p className="text-xs text-text-secondary">
-                      {date.toLocaleDateString("es-AR", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric" })} ·{" "}
-                      {date.toLocaleTimeString("es-AR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" })}
+                      {date.toLocaleDateString(loc, { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric" })} ·{" "}
+                      {date.toLocaleTimeString(loc, { timeZone: TZ, hour: "2-digit", minute: "2-digit" })}
                     </p>
                   </div>
                   <div className="xl:hidden">
-                    <StatusPill status={o.status} />
+                    <StatusPill status={o.status} lang={lang} />
                   </div>
                 </div>
 
                 {/* Cliente */}
                 <div className="min-w-0 text-sm">
-                  <p className="mb-1 text-[11px] uppercase tracking-wide text-text-secondary">Cliente</p>
-                  <p className="break-words font-medium">{o.name ?? "Sin nombre"}</p>
-                  <p className="break-all text-text-secondary">{o.phone ?? "Sin teléfono"}</p>
-                  <p className="break-all text-text-secondary">{o.email ?? "Sin email"}</p>
+                  <p className="mb-1 text-[11px] uppercase tracking-wide text-text-secondary">{t("Cliente")}</p>
+                  <p className="break-words font-medium">{o.name ?? t("Sin nombre")}</p>
+                  <p className="break-all text-text-secondary">{o.phone ?? t("Sin teléfono")}</p>
+                  <p className="break-all text-text-secondary">{o.email ?? t("Sin email")}</p>
                 </div>
 
                 {/* Dirección */}
                 <div className="min-w-0 text-sm">
-                  <p className="mb-1 text-[11px] uppercase tracking-wide text-text-secondary">Dirección</p>
+                  <p className="mb-1 text-[11px] uppercase tracking-wide text-text-secondary">{t("Dirección")}</p>
                   {o.address ? (
                     <>
                       <p className="break-words font-medium">{o.address.street}</p>
@@ -108,13 +114,13 @@ export default async function AdminPedidosPage({ searchParams }: { searchParams:
                       <p className="text-text-secondary">CP {o.address.postalCode}</p>
                     </>
                   ) : (
-                    <p className="text-text-secondary">Sin dirección</p>
+                    <p className="text-text-secondary">{t("Sin dirección")}</p>
                   )}
                 </div>
 
                 {/* Productos y total */}
                 <div className="min-w-0 text-sm">
-                  <p className="mb-1 text-[11px] uppercase tracking-wide text-text-secondary">Pedido</p>
+                  <p className="mb-1 text-[11px] uppercase tracking-wide text-text-secondary">{t("Pedido")}</p>
                   <p className="break-words text-text-secondary">
                     {first ? `${first.name}${first.variantLabel ? ` (${first.variantLabel})` : ""} × ${first.quantity}` : "—"}
                   </p>
@@ -124,7 +130,7 @@ export default async function AdminPedidosPage({ searchParams }: { searchParams:
 
                 {/* Estado (escritorio ancho) */}
                 <div className="hidden xl:block xl:justify-self-end">
-                  <StatusPill status={o.status} />
+                  <StatusPill status={o.status} lang={lang} />
                 </div>
                 <ChevronRight size={16} className="hidden self-center text-text-secondary transition-transform group-hover:translate-x-0.5 xl:block" />
               </Link>

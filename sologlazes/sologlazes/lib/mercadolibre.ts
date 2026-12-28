@@ -191,6 +191,62 @@ function mapStatus(s: string): { status: "PENDING" | "PAID" | "CANCELLED"; payme
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
+type MlShipment = {
+  receiver_id?: number;
+  receiver_address?: {
+    address_line?: string; street_name?: string; street_number?: string; comment?: string; zip_code?: string;
+    city?: { name?: string }; state?: { name?: string }; neighborhood?: { name?: string };
+    receiver_name?: string; receiver_phone?: string;
+  };
+};
+
+/** Данные получателя из отправления Mercado Envíos (имя, телефон, адрес). Пусто, если у продажи нет ML-доставки. */
+async function mlReceiver(o: MlOrder) {
+  const out: { name?: string; phone?: string; street?: string; city?: string; province?: string; zip?: string; note?: string } = {};
+  const buyerName = [o.buyer?.first_name, o.buyer?.last_name].filter(Boolean).join(" ");
+  if (buyerName) out.name = buyerName;
+  const shipId = o.shipping?.id;
+  if (!shipId) return out;
+  try {
+    const sh = await mlGet<MlShipment>(`/shipments/${shipId}`);
+    const a = sh.receiver_address;
+    if (a) {
+      out.name = a.receiver_name || out.name;
+      out.phone = a.receiver_phone || undefined;
+      out.street = a.address_line || [a.street_name, a.street_number].filter(Boolean).join(" ") || undefined;
+      out.city = a.city?.name || a.neighborhood?.name || undefined;
+      out.province = a.state?.name || undefined;
+      out.zip = a.zip_code || undefined;
+      out.note = a.comment || undefined;
+    }
+  } catch (e) {
+    console.error("ML shipment", shipId, e instanceof Error ? e.message : e);
+  }
+  return out;
+}
+
+/** Дозаполнить уже загруженные заказы ML (пустой адрес «-» / нет имени), не трогая ничего изменённого вручную. */
+async function enrichExisting(id: string, o: MlOrder) {
+  const ord = await prisma.order.findUnique({ where: { id }, select: { customerComment: true, shippingAddressId: true, shippingAddress: { select: { street: true } } } });
+  if (!ord) return false;
+  const hasName = /(^|\n)Nombre:/.test(ord.customerComment ?? "");
+  const emptyAddr = !ord.shippingAddress?.street || ord.shippingAddress.street === "-";
+  if (hasName && !emptyAddr) return false;
+  const r = await mlReceiver(o);
+  if (!r.name && !r.street) return false;
+  if (emptyAddr && r.street) {
+    await prisma.address.update({
+      where: { id: ord.shippingAddressId },
+      data: { street: r.street.slice(0, 190), city: r.city ?? "-", province: r.province ?? "-", postalCode: r.zip ?? "-" },
+    });
+  }
+  if (!hasName && (r.name || r.phone)) {
+    const line = `Nombre: ${r.name ?? "—"}${r.phone ? ` · Tel: ${r.phone}` : ""}`;
+    await prisma.order.update({ where: { id }, data: { customerComment: `${line}\n\n${ord.customerComment ?? ""}`.trim() } });
+  }
+  return true;
+}
+
 /**
  * Загрузить заказ ML в магазин. Повторный вызов обновляет статус (оплата, отмена).
  * notify — писать ли в Telegram (новая продажа / отмена).
@@ -211,6 +267,7 @@ export async function importMlOrder(mlOrderId: string | number, opts: { notify?:
           ? { status: "PAID" as const, paymentStatus: "PAID" as const }
           : null;
     if (!next) {
+      await enrichExisting(existing.id, o).catch((e) => console.error("ML enrich", o.id, e));
       if (opts.label) await sendMlLabel(existing.id, o).catch((e) => console.error("ML label", o.id, e));
       return { id: existing.id, created: false, changed: false };
     }
@@ -246,8 +303,10 @@ export async function importMlOrder(mlOrderId: string | number, opts: { notify?:
     .filter(Boolean)
     .join("\n");
 
+  const rcv = await mlReceiver(o);
+  const contact = rcv.name || rcv.phone ? `Nombre: ${rcv.name ?? "—"}${rcv.phone ? ` · Tel: ${rcv.phone}` : ""}\n\n` : "";
   const address = await prisma.address.create({
-    data: { label: "Mercado Libre", street: "-", number: "", city: "-", province: "-", postalCode: "-" },
+    data: { label: "Mercado Libre", street: (rcv.street ?? "-").slice(0, 190), number: "", city: rcv.city ?? "-", province: rcv.province ?? "-", postalCode: rcv.zip ?? "-" },
   });
   try {
     const order = await prisma.order.create({
@@ -260,7 +319,7 @@ export async function importMlOrder(mlOrderId: string | number, opts: { notify?:
         shippingCost: 0,
         total: r2(o.total_amount || subtotal),
         shippingAddressId: address.id,
-        customerComment: comment,
+        customerComment: contact + comment + (rcv.note ? `\nКомментарий к адресу: ${rcv.note}` : ""),
         createdAt: new Date(o.date_created),
         items: { create: items },
         statusHistory: { create: { status: st.status, note: `Загружен из Mercado Libre (${o.status})` } },

@@ -8,6 +8,7 @@ import { sendOrderShippedEmail, sendOrderDeliveredEmail } from "@/lib/email/send
 import { reserveStock, restoreStock, OutOfStockError } from "@/lib/stock";
 import { assertAdmin } from "@/lib/admin-guard";
 
+const VALID_PAYMENT = ["PENDING", "PAID", "FAILED", "REFUNDED"] as const;
 const VALID_STATUSES = ["PENDING", "PAID", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"] as const;
 
 export async function updateOrderStatusAction(formData: FormData) {
@@ -15,6 +16,9 @@ export async function updateOrderStatusAction(formData: FormData) {
   const status = String(formData.get("status"));
   const trackingCarrier = String(formData.get("trackingCarrier") ?? "");
   const trackingNumber = String(formData.get("trackingNumber") ?? "");
+
+  const payRaw = String(formData.get("paymentStatus") ?? "");
+  if (payRaw && !VALID_PAYMENT.includes(payRaw as (typeof VALID_PAYMENT)[number])) throw new Error("Estado de pago inválido");
 
   if (!VALID_STATUSES.includes(status as (typeof VALID_STATUSES)[number])) {
     throw new Error("Estado de pedido inválido");
@@ -27,6 +31,11 @@ export async function updateOrderStatusAction(formData: FormData) {
   if (!previous) throw new Error("Pedido no encontrado");
 
   const newStatus = status as (typeof VALID_STATUSES)[number];
+  // Estado de pago: lo elegido a mano manda; si no se tocó y el pedido avanza (pagado/preparación/envío/entrega), pasa a PAGADO.
+  let paymentStatus = (payRaw || previous.paymentStatus) as (typeof VALID_PAYMENT)[number];
+  const advanced = ["PAID", "PROCESSING", "SHIPPED", "DELIVERED"].includes(newStatus);
+  if (advanced && paymentStatus === "PENDING" && (!payRaw || payRaw === previous.paymentStatus)) paymentStatus = "PAID";
+  if (newStatus === "REFUNDED") paymentStatus = "REFUNDED";
   const wasCancelled = previous.status === "CANCELLED";
   const willBeCancelled = newStatus === "CANCELLED";
 
@@ -48,6 +57,7 @@ export async function updateOrderStatusAction(formData: FormData) {
       where: { id: orderId },
       data: {
         status: newStatus,
+        paymentStatus,
         trackingCarrier: trackingCarrier || null,
         trackingNumber: trackingNumber || null,
         statusHistory: { create: { status: newStatus } },

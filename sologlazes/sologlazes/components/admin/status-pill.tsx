@@ -1,6 +1,7 @@
 import { ORDER_STATUS } from "@/lib/admin-order-status";
+import { tr, type AdminLang } from "@/lib/admin-i18n";
 
-export function StatusPill({ status, large }: { status: string; large?: boolean }) {
+export function StatusPill({ status, large, lang = "es" }: { status: string; large?: boolean; lang?: AdminLang }) {
   const s = ORDER_STATUS[status] ?? ORDER_STATUS.PENDING;
   return (
     <span
@@ -8,7 +9,7 @@ export function StatusPill({ status, large }: { status: string; large?: boolean 
       style={{ color: s.color, background: s.tint, border: `1px solid ${s.color}33` }}
     >
       <span className="inline-block h-2 w-2 rounded-[50%]" style={{ background: s.color }} />
-      {s.label}
+      {tr(lang, s.label)}
     </span>
   );
 }
